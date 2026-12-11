@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>London Quest</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
 <style>
 :root{--bg:#111;--fg:#fff;--acc:#f5c518;--card:#1e1e1e}
 *{box-sizing:border-box}
@@ -27,6 +27,10 @@ h1{font-size:2.2rem;margin:0 0 4px;color:var(--acc);letter-spacing:2px;text-tran
 #status{flex:1;background:rgba(0,0,0,.85);border-radius:12px;padding:10px 12px;font-size:.85rem}
 .hudbtn{background:rgba(0,0,0,.85);color:#fff;border:2px solid transparent;border-radius:12px;padding:8px 10px;font-size:1.2rem}
 .hudbtn.on{border-color:var(--acc)}
+#xpbar{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:10px;right:10px;z-index:900;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.85);border-radius:12px;padding:6px 12px;font-size:.8rem;cursor:pointer}
+#xpbar .prog{flex:1;margin:0;height:8px}
+#xpLvl{color:var(--acc);font-weight:800;white-space:nowrap}
+#xpTxt{opacity:.8;white-space:nowrap}
 #filters{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;z-index:900;display:flex;gap:8px;overflow-x:auto;padding:0 10px}
 .chip{flex:none;background:rgba(0,0,0,.85);color:#fff;border:2px solid #444;border-radius:20px;padding:8px 14px;font-size:.9rem;white-space:nowrap}
 .chip.on{border-color:var(--acc);color:var(--acc)}
@@ -38,15 +42,40 @@ h1{font-size:2.2rem;margin:0 0 4px;color:var(--acc);letter-spacing:2px;text-tran
 .modal{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}
 .sheet{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:80vh;overflow:auto}
 .sheet h2{margin:0 0 4px;color:var(--acc)}
+.sheet h3{margin:18px 0 6px;font-size:1rem}
 .stars{color:var(--acc)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .prog{background:#333;border-radius:8px;height:10px;overflow:hidden;margin:4px 0 14px}
 .prog div{background:var(--acc);height:100%}
-.flash{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:900;color:var(--acc);background:rgba(0,0,0,.6);animation:pop 1.3s forwards;pointer-events:none}
-@keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:0}}
+.quest{background:#2a2a2a;border-radius:12px;padding:10px 12px;margin:8px 0}
+.quest summary{cursor:pointer;list-style:none}
+.quest summary::-webkit-details-marker{display:none}
+.quest .prog{margin:6px 0 2px}
+.qitem{padding:6px 0;border-top:1px solid #383838;cursor:pointer}
+.tag{display:inline-block;background:#333;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:.8rem}
+.flash{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;padding:24px;font-size:2.2rem;font-weight:900;color:var(--acc);background:rgba(0,0,0,.6);animation:pop 1.6s forwards;pointer-events:none}
+@keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}80%{transform:scale(1);opacity:1}100%{opacity:0}}
+#vanbar{position:fixed;top:calc(env(safe-area-inset-top) + 100px);left:10px;right:10px;z-index:900;display:flex;gap:8px;align-items:center;background:rgba(255,111,97,.95);color:#000;border-radius:12px;padding:6px 8px 6px 12px;font-size:.9rem;font-weight:800}
+#vanbar .btn{margin:0;padding:8px 12px}
+.vanmk{width:64px;height:38px;cursor:pointer}
+.vanmk img{width:100%;height:100%;animation:bounce 1s infinite;filter:drop-shadow(0 0 4px #fff)}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #444;display:flex;align-items:center;justify-content:center;font-size:.8rem;cursor:pointer}
+.sw.sel{border-color:var(--acc);box-shadow:0 0 0 2px #000 inset}
+.sw.locked,.livery.locked{opacity:.4}
+.livery{background:#333;color:#fff;border:2px solid #444;border-radius:10px;padding:6px 10px;font-size:.85rem}
+.livery.sel{border-color:var(--acc);color:var(--acc)}
+#err{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 150px);pointer-events:none;z-index:1300;background:#b00020;color:#fff;border-radius:12px;padding:10px 12px;font-size:.85rem;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
+<div id="err" class="hidden"></div>
+<script>
+// Fehleranzeige auf dem Bildschirm – läuft als Erstes, damit auch Startfehler sichtbar werden
+function showErr(m){ const el=document.getElementById('err'); el.textContent=(el.textContent?el.textContent+'\n':'')+'⚠️ '+m; el.classList.remove('hidden'); }
+window.addEventListener('error',e=>{ if(!window.__mapFailed) showErr('JS-Fehler: '+e.message); });
+</script>
 <div id="map"></div>
 
 <div id="start" class="screen">
@@ -62,18 +91,25 @@ h1{font-size:2.2rem;margin:0 0 4px;color:var(--acc);letter-spacing:2px;text-tran
   <button class="hudbtn" id="dexBtn">📖</button>
   <button class="hudbtn" id="setBtn">⚙️</button>
 </div>
+<div id="xpbar" class="hidden"><span id="xpLvl"></span><div class="prog"><div id="xpFill"></div></div><span id="xpTxt"></span></div>
+<div id="vanbar" class="hidden"><span id="vanTxt" style="flex:1;cursor:pointer"></span><button class="btn small" id="vanRoute">🧭 Route</button><button class="btn small hidden" id="vanCatch">🎯 Schnappen!</button></div>
 <button class="btn small hidden" id="searchHere">Hier suchen</button>
 <div id="filters" class="hidden"></div>
 <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+// Ersatz-Server, falls jsDelivr nicht erreichbar ist
+if(!window.maplibregl) document.write('<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"><\/script>');
+</script>
 <script>
 // ===== Einstellungen =====
 const CHARACTERS = [
   {id:'c1', name:'Sunny', emoji:'🕵️', img:'IMG_3828.jpeg'},
 ];
 const LONDON = {s:51.28, w:-0.51, n:51.70, e:0.33};
-const CATCH_RADIUS = 40;     // Meter
+const CATCH_RADIUS = 40;     // Meter (Pubs, Plaques, Schuhläden)
+const SIGHT_RADIUS = 100;    // Meter (Sehenswürdigkeiten sind groß – der Punkt liegt in der Mitte)
 const SERVER_LIMIT = 3000;   // max. Orte pro Kategorie, die der Server liefert
 const SHOW_LIMIT = 300;      // davon werden die nächsten N pro Kategorie angezeigt
 const settings = (()=>{ try{ return {radius:1, ...JSON.parse(localStorage.getItem('lq_settings')||'{}')}; }catch(e){ return {radius:1}; } })();
@@ -86,13 +122,93 @@ const OVERPASS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ];
+// xp = XP pro Fang · goal/bonus = Sammel-Quest: so viele fangen → Bonus-XP
 const CATS = {
-  pub:    {label:'🍺 Pubs',         icon:'🍺', q:'["amenity"="pub"]', collect:true, rarity:1, goal:10, dex:'Pubs'},
+  sight:  {label:'🏰 Sehenswürdigkeiten', icon:'🏰', static:true, collect:true, rarity:2, xp:50, dex:'Sehenswürdigkeiten'},
+  pub:    {label:'🍺 Pubs',         icon:'🍺', q:'["amenity"="pub"]', collect:true, rarity:1, xp:10, goal:10, bonus:100, dex:'Pubs'},
+  fish:   {label:'🐟 Fish & Chips', icon:'🐟', q:'["amenity"~"^(fast_food|restaurant)$"]["cuisine"~"fish_and_chips"]', collect:true, rarity:2, xp:20, goal:5, bonus:150, dex:'Fish & Chips'},
   bar:    {label:'🍸 Bars',         icon:'🍸', q:'["amenity"="bar"]'},
   food:   {label:'🍔 Essen',        icon:'🍔', q:'["amenity"~"^(restaurant|fast_food|cafe)$"]'},
-  plaque: {label:'🔵 Blue Plaques', icon:'🔵', q:'["historic"="memorial"]["memorial"~"plaque"]', collect:true, rarity:2, goal:5, dex:'Blue Plaques'},
-  shoe:   {label:'👠 Schuhläden',   icon:'👠', q:'["amenity"="stripclub"]', collect:true, rarity:3, goal:3, dex:'Schuhläden'},
+  plaque: {label:'🔵 Blue Plaques', icon:'🔵', q:'["historic"="memorial"]["memorial"~"plaque"]', collect:true, rarity:2, xp:20, goal:5, bonus:150, dex:'Blue Plaques'},
+  shoe:   {label:'👠 Schuhläden',   icon:'👠', q:'["amenity"="stripclub"]', collect:true, rarity:3, xp:50, goal:3, bonus:300, dex:'Schuhläden'},
 };
+
+// ===== Sehenswürdigkeiten =====
+// Neue einfach hier ergänzen: id (eindeutig, ohne Leerzeichen), Name, Emoji, Koordinaten, kurzer Fakt.
+const SIGHTS = [
+  {id:'buckingham',  name:'Buckingham Palace',         icon:'👑', lat:51.50135, lon:-0.14189, fact:'Londoner Residenz des Königs. Weht die Royal Standard auf dem Dach, ist er zu Hause.'},
+  {id:'bigben',      name:'Big Ben',                   icon:'🕰️', lat:51.50073, lon:-0.12463, fact:'Big Ben ist eigentlich die Glocke – der Turm heißt seit 2012 Elizabeth Tower.'},
+  {id:'abbey',       name:'Westminster Abbey',         icon:'⛪', lat:51.49929, lon:-0.12731, fact:'Seit 1066 werden hier die englischen bzw. britischen Monarchen gekrönt.'},
+  {id:'eye',         name:'London Eye',                icon:'🎡', lat:51.50330, lon:-0.11953, fact:'135 m hoch – eine Runde dauert etwa 30 Minuten.'},
+  {id:'tower',       name:'Tower of London',           icon:'🏰', lat:51.50811, lon:-0.07595, fact:'Hier liegen die Kronjuwelen. Laut Legende fällt das Königreich, wenn die Raben den Tower verlassen.'},
+  {id:'towerbridge', name:'Tower Bridge',              icon:'🌉', lat:51.50546, lon:-0.07537, fact:'Wird ständig mit der London Bridge verwechselt – und klappt für Schiffe noch heute hoch.'},
+  {id:'stpauls',     name:"St Paul's Cathedral",       icon:'⛪', lat:51.51381, lon:-0.09840, fact:'Christopher Wrens Kuppel – oben in der Golden Gallery wartet ein Top-Ausblick.'},
+  {id:'shard',       name:'The Shard',                 icon:'🗼', lat:51.50452, lon:-0.08649, fact:'Mit rund 310 m das höchste Gebäude Großbritanniens.'},
+  {id:'trafalgar',   name:'Trafalgar Square',          icon:'🦁', lat:51.50803, lon:-0.12807, fact:"Nelson's Column erinnert an die Seeschlacht von Trafalgar 1805."},
+  {id:'piccadilly',  name:'Piccadilly Circus',         icon:'💡', lat:51.51008, lon:-0.13436, fact:'Londons berühmteste Leuchtreklamen.'},
+  {id:'downing',     name:'10 Downing Street',         icon:'🚪', lat:51.50330, lon:-0.12760, fact:'Amtssitz des Premierministers – weiter als bis zum Tor kommst du nicht.'},
+  {id:'horseguards', name:'Horse Guards Parade',       icon:'🐎', lat:51.50450, lon:-0.12850, fact:'Bühne für Trooping the Colour, die jährliche Geburtstagsparade des Monarchen.'},
+  {id:'stjames',     name:"St James's Palace",         icon:'🏯', lat:51.50454, lon:-0.13778, fact:'Einer der ältesten Paläste Londons, erbaut unter Heinrich VIII.'},
+  {id:'wellington',  name:'Wellington Arch',           icon:'🏛️', lat:51.50257, lon:-0.15112, fact:'Triumphbogen zu Ehren von Wellingtons Siegen über Napoleon.'},
+  {id:'kensington',  name:'Kensington Palace',         icon:'👸', lat:51.50510, lon:-0.18770, fact:'Geburtsort von Queen Victoria.'},
+  {id:'britishmuseum',name:'British Museum',           icon:'🏺', lat:51.51943, lon:-0.12696, fact:'Eintritt frei – hier steht der Stein von Rosetta.'},
+  {id:'nhm',         name:'Natural History Museum',    icon:'🦕', lat:51.49672, lon:-0.17640, fact:'Eintritt frei – in der Haupthalle schwebt das Skelett eines Blauwals.'},
+  {id:'science',     name:'Science Museum',            icon:'🚀', lat:51.49783, lon:-0.17447, fact:'Eintritt frei – Technikgeschichte von der Dampfmaschine bis zur Raumfahrt.'},
+  {id:'va',          name:'Victoria and Albert Museum',icon:'🎨', lat:51.49664, lon:-0.17218, fact:'Eines der größten Museen für Kunst und Design der Welt.'},
+  {id:'tate',        name:'Tate Modern',               icon:'🖼️', lat:51.50759, lon:-0.09936, fact:'Moderne Kunst in einem ehemaligen Kraftwerk.'},
+  {id:'globe',       name:"Shakespeare's Globe",       icon:'🎭', lat:51.50808, lon:-0.09719, fact:'Nachbau von Shakespeares Theater – die Zuschauer im Innenhof stehen unter freiem Himmel.'},
+  {id:'millennium',  name:'Millennium Bridge',         icon:'🌁', lat:51.50951, lon:-0.09849, fact:'Wackelte bei der Eröffnung 2000 so stark, dass sie gleich wieder geschlossen wurde.'},
+  {id:'belfast',     name:'HMS Belfast',               icon:'⚓', lat:51.50655, lon:-0.08138, fact:'Kriegsschiff aus dem Zweiten Weltkrieg, heute ein Museum.'},
+  {id:'skygarden',   name:'Sky Garden',                icon:'🌿', lat:51.51114, lon:-0.08355, fact:'Kostenloser Dachgarten mit Aussicht – vorher online ein Ticket buchen.'},
+  {id:'greenwich',   name:'Royal Observatory Greenwich',icon:'🔭', lat:51.47688, lon:-0.00053, fact:'Hier verläuft der Nullmeridian – ein Fuß im Westen, einer im Osten.'},
+  {id:'covent',      name:'Covent Garden',             icon:'🎪', lat:51.51197, lon:-0.12286, fact:'Markthalle mit Straßenkünstlern auf der Piazza.'},
+  {id:'borough',     name:'Borough Market',            icon:'🧀', lat:51.50551, lon:-0.09079, fact:'Einer der ältesten Lebensmittelmärkte Londons.'},
+  {id:'camden',      name:'Camden Market',             icon:'🎸', lat:51.54147, lon:-0.14603, fact:"Alternativer Markt direkt am Regent's Canal."},
+  {id:'leadenhall',  name:'Leadenhall Market',         icon:'🏮', lat:51.51278, lon:-0.08354, fact:'Viktorianische Markthalle – diente schon als Filmkulisse für Harry Potter.'},
+  {id:'portobello',  name:'Portobello Road',           icon:'🛍️', lat:51.51586, lon:-0.20508, fact:'Berühmter Antiquitätenmarkt in Notting Hill – samstags am vollsten.'},
+  {id:'speakers',    name:"Speakers' Corner",          icon:'📢', lat:51.51268, lon:-0.15880, fact:'Seit dem 19. Jahrhundert darf hier jeder seine Meinung laut verkünden.'},
+  {id:'abbeyroad',   name:'Abbey Road Zebrastreifen',  icon:'🚶', lat:51.53206, lon:-0.17730, fact:'Der Zebrastreifen vom berühmten Beatles-Albumcover.'},
+  {id:'platform',    name:"Gleis 9¾ (King's Cross)",   icon:'🧳', lat:51.53240, lon:-0.12390, fact:"Der halb in der Wand steckende Gepäckwagen – Pflichtfoto im Bahnhof King's Cross."},
+];
+
+// ===== Questreihen =====
+// Eine Sehenswürdigkeit darf in mehreren Reihen stecken. xp = Bonus beim Abschließen.
+const QUESTS = [
+  {id:'royal',      name:'Royal London',       icon:'👑', xp:300, sights:['buckingham','kensington','stjames','horseguards','wellington','tower']},
+  {id:'westminster',name:'Westminster',        icon:'🏛️', xp:250, sights:['bigben','abbey','downing','trafalgar','eye']},
+  {id:'thames',     name:'An der Themse',      icon:'🌊', xp:300, sights:['towerbridge','millennium','globe','tate','belfast','shard']},
+  {id:'museums',    name:'Museumsmarathon',    icon:'🖼️', xp:250, sights:['britishmuseum','nhm','science','va','tate']},
+  {id:'markets',    name:'Märkte & Plätze',    icon:'🛍️', xp:300, sights:['covent','borough','camden','leadenhall','portobello','piccadilly','speakers']},
+  {id:'views',      name:'Ausblicke',          icon:'🔭', xp:300, sights:['shard','eye','skygarden','stpauls','greenwich']},
+  {id:'pop',        name:'Popkultur',          icon:'🎸', xp:200, sights:['abbeyroad','platform','leadenhall','millennium']},
+];
+// Alle 3 Level gibt's einen neuen Titel
+const LEVEL_TITLES = ['Tourist','Entdecker','Stadtkenner','Insider','Londoner','Legende'];
+
+// ===== Van-Jagd =====
+const VAN_TEST = new URLSearchParams(location.search).has('vantest'); // Seite mit ?vantest öffnen = Vans kommen alle ~20–40 Sek. (zum Ausprobieren)
+const VAN = {
+  firstSpawn: VAN_TEST?[0.3,0.5]:[2,5],     // Minuten bis zum ersten Van
+  spawnEvery: VAN_TEST?[0.3,0.6]:[8,15],    // Minuten zwischen zwei Vans (zufällig in diesem Bereich)
+  minDist:300, maxDist:800,                 // so weit vom Spieler entfernt taucht er auf (Meter)
+  speed:1.2, timeFactor:1.8, minTime:240,   // Zeitlimit = Laufweg ÷ Gehtempo × Puffer, mindestens 4 Minuten
+  catchRadius:30,                           // so nah musst du ran (Meter)
+  xp:100,
+};
+const VAN_COLORS = [
+  {id:'white', name:'Weiß', hex:'#f5f5f5'}, {id:'red', name:'Rot', hex:'#e53935'}, {id:'blue', name:'Blau', hex:'#1e88e5'},
+  {id:'green', name:'Grün', hex:'#43a047'}, {id:'yellow', name:'Gelb', hex:'#fdd835'}, {id:'purple', name:'Lila', hex:'#8e24aa'},
+  {id:'black', name:'Schwarz', hex:'#263238'}, {id:'pink', name:'Pink', hex:'#ec407a'}, {id:'orange', name:'Orange', hex:'#fb8c00'},
+  {id:'gold', name:'Gold', hex:'#d4af37'},
+];
+const VAN_LIVERIES = [
+  {id:'plain', name:'Einfarbig'}, {id:'stripe', name:'Rennstreifen'}, {id:'twotone', name:'Zweifarbig'},
+  {id:'checker', name:'Zielflagge'}, {id:'flames', name:'Flammen'}, {id:'unionjack', name:'Union Jack'},
+];
+const VAN_FREE = ['color:white','color:red','color:blue','livery:plain'];   // von Anfang an verfügbar
+// Jeder erwischte Van schaltet das nächste Teil dieser Liste frei
+const VAN_UNLOCKS = ['livery:stripe','color:green','color:yellow','livery:twotone','color:purple','livery:checker',
+  'color:black','color:pink','livery:flames','color:orange','livery:unionjack','color:gold'];
 
 // ===== Kartenstil (eigener, verspielter Look auf OpenFreeMap-Vektordaten) =====
 const ROAD_MAJOR = ['motorway','trunk','primary','secondary','tertiary'];
@@ -133,16 +249,54 @@ const STYLE = {
 let chosen=null, player=null, playerPos=null, inLondon=false, firstFix=true;
 let follow=true, lastSearchPos=null, watchId=null, lastAcc=0;
 let locState='Suche Standort …', toastUntil=0, busy=false, pending=null;
-const active = new Set(['pub','plaque','shoe']);
-const pois = {};                // pro Kategorie: Map id → {id,k,lat,lon,tags}
+const active = new Set(['sight','pub','fish','plaque','shoe']);
+const pois = {};                // pro Kategorie: Map id → {id,k,lat,lon,tags,sight?}
 const notified = new Set();
 let caught = (()=>{ try{ return JSON.parse(localStorage.getItem('lq_caught')||'{}'); }catch(e){ return {}; } })();
 const save = ()=>{ try{ localStorage.setItem('lq_caught', JSON.stringify(caught)); }catch(e){} };
+let vanData = (()=>{ try{ return {color:'white', livery:'plain', caught:0, ...JSON.parse(localStorage.getItem('lq_van')||'{}')}; }catch(e){ return {color:'white', livery:'plain', caught:0}; } })();
+const saveVan = ()=>{ try{ localStorage.setItem('lq_van', JSON.stringify(vanData)); }catch(e){} };
+let van=null, vanMarker=null, vanSpawning=false, nextVanAt=0;
 const $ = id=>document.getElementById(id);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const avatar = c=>c.img
   ? `<img src="${esc(c.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${c.emoji}'))">`
   : c.emoji;
+const SIGHT_BY_ID = Object.fromEntries(SIGHTS.map(s=>[s.id,s]));
+const sightKey = sid=>'sight/'+sid;
+const radiusFor = k=>k==='sight' ? SIGHT_RADIUS : CATCH_RADIUS;
+
+// ===== XP & Level (wird immer aus den Fängen berechnet – nichts kann verloren gehen) =====
+const countCaught = k=>Object.values(caught).filter(x=>x.k===k).length;
+const questProgress = q=>q.sights.filter(s=>caught[sightKey(s)]).length;
+const questDone = q=>questProgress(q)===q.sights.length;
+const needFor = lvl=>100 + 50*(lvl-1);            // XP von Level lvl auf lvl+1
+function xpState(){
+  let xp=0;
+  Object.values(caught).forEach(x=>{ xp += (CATS[x.k]&&CATS[x.k].xp)||0; });
+  Object.entries(CATS).forEach(([k,c])=>{ if(c.goal && countCaught(k)>=c.goal) xp+=c.bonus||0; });
+  QUESTS.forEach(q=>{ if(questDone(q)) xp+=q.xp; });
+  xp += vanData.caught*VAN.xp;
+  let lvl=1, rest=xp;
+  while(rest>=needFor(lvl)){ rest-=needFor(lvl); lvl++; }
+  const title=LEVEL_TITLES[Math.min(LEVEL_TITLES.length-1, Math.floor((lvl-1)/3))];
+  return {xp, lvl, rest, need:needFor(lvl), title};
+}
+function renderXp(){
+  const s=xpState();
+  $('xpLvl').textContent=`Lv ${s.lvl} · ${s.title}`;
+  $('xpFill').style.width=Math.min(100,s.rest/s.need*100)+'%';
+  $('xpTxt').textContent=`${s.rest}/${s.need} XP`;
+}
+// Mehrere Einblendungen nacheinander statt übereinander
+const flashQueue=[]; let flashing=false;
+function flash(text){ flashQueue.push(text); if(!flashing) nextFlash(); }
+function nextFlash(){
+  const t=flashQueue.shift(); if(t==null){ flashing=false; return; }
+  flashing=true;
+  const d=document.createElement('div'); d.className='flash'; d.textContent=t; document.body.appendChild(d);
+  setTimeout(()=>{ d.remove(); nextFlash(); },1600);
+}
 
 // ===== Geo-Helfer (intern immer [lat, lon]; MapLibre will [lon, lat]) =====
 const lngLat = p=>[p[1],p[0]];
@@ -172,11 +326,21 @@ if(CHARACTERS.length===1) document.querySelector('.char').click();
 $('go').onclick=start;
 
 // ===== Karte =====
-const map = new maplibregl.Map({
-  container:'map', style:STYLE, center:[-0.1278,51.5074], zoom:15, pitch:50, maxPitch:60, minZoom:10,
-  maxBounds:[[LONDON.w-0.2,LONDON.s-0.1],[LONDON.e+0.2,LONDON.n+0.1]],
-  attributionControl:false,
-});
+if(!window.maplibregl) showErr('Kartenbibliothek konnte nicht geladen werden (Internet/Adblocker?)');
+let map;
+try{
+  map = new maplibregl.Map({
+    container:'map', style:STYLE, center:[-0.1278,51.5074], zoom:15, pitch:50, maxPitch:60, minZoom:10,
+    maxBounds:[[LONDON.w-0.2,LONDON.s-0.1],[LONDON.e+0.2,LONDON.n+0.1]],
+    attributionControl:false,
+  });
+}catch(e){
+  window.__mapFailed=true; // Folgefehler nicht nochmal anzeigen
+  showErr(/webgl/i.test(String(e.message))
+    ? 'Dein Browser hat WebGL ausgeschaltet – ohne WebGL kann die Spielkarte nicht gezeichnet werden.\n(Typische Ursachen: iPhone-Blockierungsmodus, Hardwarebeschleunigung aus, Energiesparmodus oder ein Datenschutz-Browser.)'
+    : 'Karte kann nicht starten: '+String(e.message).slice(0,150));
+  throw e;
+}
 map.addControl(new maplibregl.AttributionControl({compact:true,
   customAttribution:'<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Daten von <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'}),
   'bottom-right');
@@ -184,13 +348,14 @@ const mapReady = new Promise(res=>map.on('load',res));
 map.on('dragstart',()=>setFollow(false));
 
 // Emoji als rundes "Spiel-Badge" auf Canvas zeichnen → als Kartenbild nutzbar
+// ring: 'sight' = korallenroter Rand, true = goldener Rand (Sammelobjekt), false = grau
 function badge(emoji, ring){
   const s=72, cv=document.createElement('canvas'); cv.width=cv.height=s;
   const x=cv.getContext('2d');
   x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=6; x.shadowOffsetY=2;
   x.beginPath(); x.arc(s/2,s/2,s/2-7,0,Math.PI*2); x.fillStyle='#fff'; x.fill();
   x.shadowColor='transparent';
-  x.lineWidth=4; x.strokeStyle=ring?'#f5c518':'#9aaab0'; x.stroke();
+  x.lineWidth=ring==='sight'?6:4; x.strokeStyle=ring==='sight'?'#ff6f61':ring?'#f5c518':'#9aaab0'; x.stroke();
   x.font='34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   x.textAlign='center'; x.textBaseline='middle'; x.fillText(emoji,s/2,s/2+2);
   return x.getImageData(0,0,s,s);
@@ -203,17 +368,21 @@ map.on('load',()=>{
   map.addLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':'#f5c518','line-width':7,'line-opacity':.9}});
   map.on('click','route',clearRoute);
+  SIGHTS.forEach(s=>map.addImage('img-sight-'+s.id, badge(s.icon,'sight'), {pixelRatio:2}));
   Object.entries(CATS).forEach(([k,c])=>{
-    map.addImage('icon-'+k, badge(c.icon,c.collect), {pixelRatio:2});
+    if(!c.static) map.addImage('img-'+k, badge(c.icon,c.collect), {pixelRatio:2});
     map.addSource('poi-'+k,{type:'geojson', data:fc([])});
+    const big = k==='sight';
     map.addLayer({id:'poi-'+k, type:'symbol', source:'poi-'+k,
-      layout:{'icon-image':'icon-'+k, 'icon-allow-overlap':true,
-        'icon-size':['interpolate',['linear'],['zoom'],12,.5,16,1]},
+      layout:{'icon-image':['get','img'], 'icon-allow-overlap':true,
+        'icon-size':['interpolate',['linear'],['zoom'],12,big?.65:.5,16,big?1.25:1]},
       paint:{'icon-opacity':['case',['get','caught'],.35,1]}});
     map.on('click','poi-'+k,e=>{ const p=pois[k].get(e.features[0].properties.id); if(p) openPoi(p); });
     map.on('mouseenter','poi-'+k,()=>map.getCanvas().style.cursor='pointer');
     map.on('mouseleave','poi-'+k,()=>map.getCanvas().style.cursor='');
   });
+  // Sehenswürdigkeiten liegen oben, damit sie nicht unter Pubs verschwinden
+  map.moveLayer('poi-sight');
 });
 // ===== Karten-Diagnose & Notfall-Karte =====
 // Kommen die Spielkarten-Kacheln nicht an, wird die normale OSM-Karte darunter gelegt
@@ -236,22 +405,29 @@ function useFallback(reason){
   });
   toast('⚠️ '+reason+' – normale Karte als Ersatz',12000);
 }
-window.addEventListener('error',e=>toast('⚠️ JS-Fehler: '+e.message,12000));
 
 function refresh(k){
   mapReady.then(()=>map.getSource('poi-'+k).setData(fc([...pois[k].values()].map(p=>({
     type:'Feature', geometry:{type:'Point', coordinates:[p.lon,p.lat]},
-    properties:{id:p.id, caught:!!caught[p.id]}})))));
+    properties:{id:p.id, caught:!!caught[p.id], img: p.sight ? 'img-sight-'+p.sight.id : 'img-'+k}})))));
+}
+
+// Sehenswürdigkeiten brauchen keinen Server – sie stehen fest im Code
+function loadSights(){
+  pois.sight.clear();
+  SIGHTS.forEach(s=>pois.sight.set(sightKey(s.id),{id:sightKey(s.id), k:'sight', lat:s.lat, lon:s.lon, tags:{name:s.name}, sight:s}));
+  refresh('sight');
 }
 
 // ===== Filter =====
+const chips = {};
 Object.entries(CATS).forEach(([k,c])=>{
   pois[k]=new Map();
-  const b=document.createElement('button');
+  const b=document.createElement('button'); chips[k]=b;
   b.className='chip'+(active.has(k)?' on':''); b.textContent=c.label;
   b.onclick=()=>{
     if(active.has(k)){ active.delete(k); b.classList.remove('on'); pois[k].clear(); refresh(k); }
-    else { active.add(k); b.classList.add('on'); search([k]); }
+    else { active.add(k); b.classList.add('on'); c.static ? loadSights() : search([k]); }
   };
   $('filters').appendChild(b);
 });
@@ -261,7 +437,11 @@ $('centerBtn').onclick=()=>{
   else toast('Kein Standort in London');
 };
 $('dexBtn').onclick=openDex;
+$('xpbar').onclick=openDex;
 $('setBtn').onclick=openSettings;
+$('vanCatch').onclick=catchVan;
+$('vanRoute').onclick=()=>{ if(van) route([van.lat,van.lon]); };
+$('vanTxt').onclick=()=>{ if(van){ setFollow(false); map.flyTo({center:[van.lon,van.lat], zoom:17}); } };
 $('modal').onclick=e=>{ if(e.target.id==='modal') closeSheet(); };
 
 function setFollow(on){ follow=on; $('centerBtn').classList.toggle('on',on); }
@@ -269,13 +449,16 @@ function setFollow(on){ follow=on; $('centerBtn').classList.toggle('on',on); }
 // ===== Status =====
 function renderStatus(){ if(Date.now()<toastUntil) return; $('status').textContent=locState; }
 function toast(msg,ms=2500){ $('status').textContent=msg; toastUntil=Date.now()+ms; setTimeout(renderStatus,ms+50); }
-function flash(text){ const d=document.createElement('div'); d.className='flash'; d.textContent=text; document.body.appendChild(d); setTimeout(()=>d.remove(),1300); }
 
 // ===== Start & Live-Standort =====
 function start(){
   $('start').classList.add('hidden');
-  ['hud','filters','searchHere'].forEach(i=>$(i).classList.remove('hidden'));
+  ['hud','xpbar','filters','searchHere'].forEach(i=>$(i).classList.remove('hidden'));
   map.resize();
+  renderXp();
+  if(active.has('sight')) loadSights();
+  scheduleVan(VAN.firstSpawn);
+  setInterval(vanTick,1000);
   startGeo();
 }
 
@@ -334,19 +517,25 @@ function setPos(lat,lon,acc=0){
   locState=`📍 Du bist in London (±${Math.round(acc)} m)`;
   renderStatus();
   checkNearby();
+  updateVan();
 }
 
 function checkNearby(){
   Object.entries(CATS).filter(([,c])=>c.collect).forEach(([k])=>{
     pois[k].forEach(p=>{
       if(caught[p.id]||notified.has(p.id)) return;
-      if(dist(playerPos,[p.lat,p.lon])<=CATCH_RADIUS){ notified.add(p.id); toast(`✨ Ein ${CATS[k].icon} ist in Reichweite!`,4000); }
+      if(dist(playerPos,[p.lat,p.lon])<=radiusFor(k)){
+        notified.add(p.id);
+        toast(p.sight ? `✨ ${p.sight.icon} ${p.sight.name} ist in Reichweite!` : `✨ Ein ${CATS[k].icon} ist in Reichweite!`,4000);
+      }
     });
   });
 }
 
 // ===== Orte laden (Overpass) =====
-function classify(t){
+// cats = gerade geladene Kategorien: ein Chippy zählt als 🐟, wenn der Filter an ist, sonst als normales Essen
+function classify(t, cats){
+  if(cats.includes('fish') && /fish_and_chips/.test(t.cuisine||'') && ['fast_food','restaurant'].includes(t.amenity)) return 'fish';
   if(t.amenity==='pub') return 'pub';
   if(t.amenity==='bar') return 'bar';
   if(['restaurant','fast_food','cafe'].includes(t.amenity)) return 'food';
@@ -370,7 +559,7 @@ async function overpass(query){
 }
 
 async function search(cats=null, center=null){
-  cats = cats || [...active];
+  cats = (cats || [...active]).filter(k=>CATS[k].q);   // feste Kategorien (Sehenswürdigkeiten) brauchen keinen Server
   if(!cats.length) return;
   if(busy){
     pending={cats:[...new Set([...(pending?.cats||[]),...cats])], center};
@@ -385,7 +574,7 @@ async function search(cats=null, center=null){
     const seen=new Set(), buckets={}; let n=0;
     j.elements.forEach(el=>{
       const id=el.type+'/'+el.id; if(seen.has(id)) return; seen.add(id);
-      const k=classify(el.tags||{}); if(!k||!cats.includes(k)) return;
+      const k=classify(el.tags||{}, cats); if(!k||!cats.includes(k)) return;
       const lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon; if(lat==null) return;
       (buckets[k]=buckets[k]||[]).push({id,k,lat,lon,tags:el.tags,d:dist(c,[lat,lon])});
     });
@@ -410,28 +599,176 @@ function closeSheet(){ $('modal').classList.add('hidden'); }
 function bind(id,fn){ const el=$(id); if(el) el.onclick=fn; }
 
 function openPoi(p){
-  const {k,id,tags}=p, c=CATS[k], pos=[p.lat,p.lon];
+  const {k,id,tags}=p, c=CATS[k], pos=[p.lat,p.lon], R=radiusFor(k);
   const name = k==='shoe' ? 'Geheimer Schuhladen' : (tags.name || (tags.inscription||'').slice(0,80) || c.label);
+  const icon = p.sight ? p.sight.icon : c.icon;
   const d = playerPos ? Math.round(dist(playerPos,pos)) : null;
   const isCaught=!!caught[id];
-  const canCatch = c.collect && !isCaught && d!=null && d<=CATCH_RADIUS;
-  let h=`<h2>${c.icon} ${esc(name)}</h2>`;
+  const canCatch = c.collect && !isCaught && d!=null && d<=R;
+  let h=`<h2>${icon} ${esc(name)}</h2>`;
   if(k==='shoe' && tags.name) h+=`<div class="sub">${esc(tags.name)}</div>`;
-  if(c.collect) h+=`<div>Seltenheit: <span class="stars">${'★'.repeat(c.rarity)}${'☆'.repeat(3-c.rarity)}</span></div>
+  if(p.sight) h+=`<div class="sub">${esc(p.sight.fact)}</div>`;
+  if(c.collect) h+=`<div>Seltenheit: <span class="stars">${'★'.repeat(c.rarity)}${'☆'.repeat(3-c.rarity)}</span> · Belohnung: <b>${c.xp} XP</b></div>
     <div>${isCaught?'✅ Bereits gefangen':'❓ Noch nicht gefangen'}</div>`;
+  if(p.sight){
+    const qs=QUESTS.filter(q=>q.sights.includes(p.sight.id));
+    if(qs.length) h+=`<div style="margin-top:6px">Questreihen: ${qs.map(q=>`<span class="tag">${q.icon} ${esc(q.name)} ${questProgress(q)}/${q.sights.length}</span>`).join('')}</div>`;
+  }
   if(d!=null) h+=`<div>Entfernung: ${d} m</div>`;
   h+='<div class="row">';
   if(playerPos) h+=`<button class="btn small" id="routeBtn">🧭 Route</button>`;
   if(canCatch) h+=`<button class="btn small" id="catchBtn">🎯 Fangen!</button>`;
   h+=`<button class="btn small alt" id="closeBtn">Schließen</button></div>`;
-  if(c.collect && !isCaught && playerPos && !canCatch) h+=`<div class="sub">Komm auf ${CATCH_RADIUS} m ran, um ihn zu fangen.</div>`;
+  if(c.collect && !isCaught && playerPos && !canCatch) h+=`<div class="sub">Komm auf ${R} m ran, um ihn zu fangen.</div>`;
   if(!playerPos) h+=`<div class="sub">Route und Fangen gehen nur in London.</div>`;
   openSheet(h);
   bind('closeBtn',closeSheet);
   bind('routeBtn',()=>{ closeSheet(); route(pos); });
-  bind('catchBtn',()=>{
-    caught[id]={k,name,t:Date.now()}; save();
-    refresh(k); closeSheet(); flash(`${c.icon} Gefangen!`);
+  bind('catchBtn',()=>{ closeSheet(); catchPoi(p,name,icon); });
+}
+
+// Fangen + Belohnungen: XP, abgeschlossene Sammlungen/Questreihen, Level-Up
+function catchPoi(p,name,icon){
+  const c=CATS[p.k];
+  const before=xpState(), doneBefore=new Set(QUESTS.filter(questDone).map(q=>q.id));
+  const goalBefore = c.goal && countCaught(p.k)>=c.goal;
+  caught[p.id]={k:p.k,name,t:Date.now()}; save();
+  refresh(p.k);
+  const after=xpState();
+  flash(`${icon} Gefangen!\n+${c.xp} XP`);
+  if(c.goal && !goalBefore && countCaught(p.k)>=c.goal) flash(`🏆 ${c.dex} komplett!\n+${c.bonus} XP`);
+  QUESTS.filter(q=>questDone(q) && !doneBefore.has(q.id)).forEach(q=>flash(`🏆 ${q.icon} ${q.name} abgeschlossen!\n+${q.xp} XP`));
+  if(after.lvl>before.lvl) flash(`⬆️ Level ${after.lvl}!\n${after.title}`);
+  renderXp();
+}
+
+// ===== Van-Jagd =====
+const rand = ([a,b])=>a+Math.random()*(b-a);
+const isUnlocked = key=>VAN_FREE.includes(key) || (VAN_UNLOCKS.indexOf(key)>-1 && VAN_UNLOCKS.indexOf(key)<vanData.caught);
+const unlockName = key=>{ const [t,id]=key.split(':'); const o=(t==='color'?VAN_COLORS:VAN_LIVERIES).find(x=>x.id===id); return (t==='color'?'Farbe ':'Lackierung ')+(o?o.name:id); };
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,'0')).join(''); }
+
+// Van von der Seite zeichnen (Farbe + Lackierung) → Bild-URL
+function drawVan(colorId=vanData.color, liveryId=vanData.livery){
+  const col=(VAN_COLORS.find(c=>c.id===colorId)||VAN_COLORS[0]).hex;
+  const cv=document.createElement('canvas'); cv.width=240; cv.height=144;
+  const x=cv.getContext('2d'); x.scale(2,2);           // 120×72 Zeichenfläche, scharf auf Retina
+  const body=new Path2D('M10 54 L10 22 Q10 14 18 14 L80 14 Q90 14 96 20 L110 34 Q114 38 114 44 L114 54 Z');
+  x.fillStyle='rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(62,66,52,5,0,0,Math.PI*2); x.fill();
+  x.fillStyle=col; x.fill(body);
+  x.save(); x.clip(body);
+  if(liveryId==='stripe'){ x.fillStyle='#fff'; x.fillRect(0,36,120,5); x.fillStyle=shade(col,.6); x.fillRect(0,42,120,2); }
+  if(liveryId==='twotone'){ x.fillStyle=shade(col,.6); x.fillRect(0,38,120,20); }
+  if(liveryId==='checker'){ for(let i=0;i<20;i++) for(let j=0;j<2;j++){ x.fillStyle=(i+j)%2?'#fff':'#111'; x.fillRect(i*6,36+j*6,6,6); } }
+  if(liveryId==='flames'){
+    x.fillStyle='#ff9800'; x.beginPath(); x.moveTo(114,54); x.lineTo(114,30); x.lineTo(96,38); x.lineTo(88,30); x.lineTo(76,40); x.lineTo(66,34); x.lineTo(56,44); x.lineTo(44,40); x.lineTo(36,54); x.closePath(); x.fill();
+    x.fillStyle='#ffeb3b'; x.beginPath(); x.moveTo(114,54); x.lineTo(114,40); x.lineTo(100,44); x.lineTo(92,40); x.lineTo(82,47); x.lineTo(70,44); x.lineTo(60,54); x.closePath(); x.fill();
+  }
+  if(liveryId==='unionjack'){
+    x.fillStyle='#012169'; x.fillRect(0,0,120,72);
+    x.beginPath(); x.moveTo(10,14); x.lineTo(114,54); x.moveTo(10,54); x.lineTo(114,14);
+    x.strokeStyle='#fff'; x.lineWidth=8; x.stroke(); x.strokeStyle='#c8102e'; x.lineWidth=3; x.stroke();
+    x.fillStyle='#fff'; x.fillRect(0,28,120,12); x.fillRect(54,0,16,72);
+    x.fillStyle='#c8102e'; x.fillRect(0,31,120,6); x.fillRect(57,0,10,72);
+  }
+  x.restore();
+  x.fillStyle='#bde3ff'; x.strokeStyle='rgba(0,0,0,.5)'; x.lineWidth=1.5;
+  x.beginPath(); x.moveTo(82,18); x.lineTo(93,19); x.lineTo(105,32); x.lineTo(82,32); x.closePath(); x.fill(); x.stroke();
+  [[20,19],[48,19]].forEach(([wx,wy])=>{ x.fillRect(wx,wy,24,12); x.strokeRect(wx,wy,24,12); });
+  x.strokeStyle='rgba(0,0,0,.7)'; x.lineWidth=2; x.stroke(body);
+  x.fillStyle='#fff59d'; x.fillRect(109,40,4,5);
+  [[30,55],[92,55]].forEach(([cx,cy])=>{ x.fillStyle='#222'; x.beginPath(); x.arc(cx,cy,9,0,Math.PI*2); x.fill(); x.fillStyle='#9e9e9e'; x.beginPath(); x.arc(cx,cy,4,0,Math.PI*2); x.fill(); });
+  return cv.toDataURL();
+}
+
+function scheduleVan(range=VAN.spawnEvery){ nextVanAt=Date.now()+rand(range)*60000; }
+
+async function spawnVan(){
+  if(van||vanSpawning||!playerPos) return;
+  vanSpawning=true;
+  try{
+    const from=playerPos, d=rand([VAN.minDist,VAN.maxDist]), a=Math.random()*2*Math.PI;
+    let lat=from[0]+d*Math.cos(a)/111320, lon=from[1]+d*Math.sin(a)/(111320*Math.cos(from[0]*Math.PI/180));
+    // Auf die nächste befahrbare Straße setzen, damit der Van nicht in der Themse parkt
+    try{ const j=await (await fetch(`https://routing.openstreetmap.de/routed-car/nearest/v1/driving/${lon},${lat}?number=1`)).json();
+      if(j.waypoints&&j.waypoints[0]) [lon,lat]=j.waypoints[0].location; }catch(e){}
+    let walk=dist(from,[lat,lon])*1.4;   // Schätzung, falls das Routing nicht antwortet
+    try{ const j=await (await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from[1]},${from[0]};${lon},${lat}?overview=false`)).json();
+      if(j.routes&&j.routes[0]) walk=j.routes[0].distance; }catch(e){}
+    const secs=Math.max(VAN.minTime, walk/VAN.speed*VAN.timeFactor);
+    van={lat, lon, expires:Date.now()+secs*1000};
+    const el=document.createElement('div'); el.className='vanmk'; el.innerHTML=`<img src="${drawVan()}" alt="Van">`;
+    el.onclick=()=>{ if(van) route([van.lat,van.lon]); };
+    vanMarker=new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map);
+    alertVan(Math.round(walk), Math.round(secs/60));
+    updateVan();
+  }finally{ vanSpawning=false; }
+}
+
+function alertVan(m,min){
+  const text=`${m} m entfernt – du hast ${min} Minuten!`;
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  flash(`🚐 Van gesichtet!\n${text}`);
+  // Systembenachrichtigung, wenn das Spiel gerade im Hintergrund ist
+  if(document.hidden && 'Notification' in window && Notification.permission==='granted'){
+    try{ new Notification('🚐 Van gesichtet!',{body:text, tag:'van'}); }catch(e){}
+  }
+}
+
+function removeVan(){ if(vanMarker) vanMarker.remove(); vanMarker=null; van=null; updateVan(); }
+
+function updateVan(){
+  const bar=$('vanbar');
+  if(!van){ bar.classList.add('hidden'); return; }
+  const left=Math.max(0,Math.round((van.expires-Date.now())/1000));
+  if(left<=0){ removeVan(); clearRoute(); flash('🚐💨 Der Van ist weg …'); scheduleVan(); return; }
+  const d = playerPos ? Math.round(dist(playerPos,[van.lat,van.lon])) : null;
+  const inRange = d!=null && d<=VAN.catchRadius;
+  $('vanTxt').textContent=`🚐 ${d!=null?d+' m · ':''}⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  $('vanCatch').classList.toggle('hidden',!inRange);
+  $('vanRoute').classList.toggle('hidden',inRange||!playerPos);
+  bar.classList.remove('hidden');
+}
+
+function vanTick(){
+  if(!van && !vanSpawning && playerPos && nextVanAt && Date.now()>=nextVanAt) spawnVan();
+  updateVan();
+}
+
+function catchVan(){
+  if(!van || !playerPos || dist(playerPos,[van.lat,van.lon])>VAN.catchRadius) return;
+  const before=xpState();
+  removeVan(); clearRoute();
+  vanData.caught++; saveVan();
+  const unlock=VAN_UNLOCKS[vanData.caught-1];
+  flash(`🚐 Van erwischt!\n+${VAN.xp} XP`);
+  if(unlock) flash(`🎨 Neu in der Garage:\n${unlockName(unlock)}`);
+  const after=xpState();
+  if(after.lvl>before.lvl) flash(`⬆️ Level ${after.lvl}!\n${after.title}`);
+  renderXp(); scheduleVan();
+}
+
+// Garage: Farbe & Lackierung wählen (gesperrte Teile mit 🔒)
+function garageHtml(){
+  let h=`<h3>🚐 Garage <span style="opacity:.6;font-weight:400">· ${vanData.caught} Vans erwischt</span></h3>
+    <div style="text-align:center"><img src="${drawVan()}" alt="Dein Van" style="width:180px"></div>
+    <div class="sub" style="margin:4px 0">Farbe</div><div class="swatches">`;
+  VAN_COLORS.forEach(c=>{ const key='color:'+c.id, ok=isUnlocked(key);
+    h+=`<div class="sw ${vanData.color===c.id?'sel':''} ${ok?'':'locked'}" data-key="${key}" title="${c.name}" style="background:${c.hex}">${ok?'':'🔒'}</div>`; });
+  h+=`</div><div class="sub" style="margin:4px 0">Lackierung</div><div class="row">`;
+  VAN_LIVERIES.forEach(l=>{ const key='livery:'+l.id, ok=isUnlocked(key);
+    h+=`<button class="livery ${vanData.livery===l.id?'sel':''} ${ok?'':'locked'}" data-key="${key}">${ok?'':'🔒 '}${l.name}</button>`; });
+  const next=VAN_UNLOCKS[vanData.caught];
+  h+=`</div><div class="sub" id="garageHint" style="margin-top:8px">${next?`Nächster Van schaltet frei: ${unlockName(next)}`:'Alles freigeschaltet – Respekt! 🏆'}</div>`;
+  return h;
+}
+function bindGarage(){
+  document.querySelectorAll('#garage [data-key]').forEach(el=>el.onclick=()=>{
+    const key=el.dataset.key, [t,id]=key.split(':');
+    if(!isUnlocked(key)){ $('garageHint').textContent=`🔒 ${unlockName(key)} gibt's nach ${VAN_UNLOCKS.indexOf(key)+1} erwischten Vans.`; return; }
+    vanData[t]=id; saveVan();
+    if(vanMarker) vanMarker.getElement().querySelector('img').src=drawVan();
+    $('garage').innerHTML=garageHtml(); bindGarage();
   });
 }
 
@@ -440,12 +777,21 @@ function openSettings(){
   openSheet(`<h2>⚙️ Einstellungen</h2>
     <div>Ladereichweite: <b id="radVal">${settings.radius} km</b></div>
     <input type="range" id="radius" min="1" max="10" step="1" value="${settings.radius}" style="width:100%;accent-color:var(--acc);margin:12px 0">
-    <div class="sub">Mehr Reichweite = mehr Orte, aber längere Ladezeit. Pro Kategorie werden die ${SHOW_LIMIT} nächsten angezeigt.</div>
+    <div class="sub">Mehr Reichweite = mehr Orte, aber längere Ladezeit. Pro Kategorie werden die ${SHOW_LIMIT} nächsten angezeigt. Sehenswürdigkeiten sind immer überall sichtbar.</div>
     <div class="row">
       <button class="btn small" id="relocBtn">📡 Standort neu bestimmen</button>
       <button class="btn small" id="reloadBtn">🔄 Orte neu laden</button>
-      <button class="btn small alt" id="closeBtn">Schließen</button>
-    </div>`);
+    </div>
+    <div id="garage">${garageHtml()}</div>
+    <h3>🔔 Van-Alarm</h3>
+    <div class="sub" style="margin-bottom:6px">Taucht ein Van auf, vibriert das Handy und es gibt eine Einblendung – solange das Spiel offen ist.</div>
+    ${!('Notification' in window)
+      ? '<div class="sub">Systembenachrichtigungen gehen in diesem Browser nicht (am iPhone nur, wenn das Spiel als App auf dem Homescreen liegt).</div>'
+      : Notification.permission==='granted' ? '<div>✅ Benachrichtigungen erlaubt</div>'
+      : '<button class="btn small" id="notifBtn">🔔 Benachrichtigungen erlauben</button>'}
+    <div class="row"><button class="btn small alt" id="closeBtn">Schließen</button></div>`);
+  bindGarage();
+  bind('notifBtn',()=>Notification.requestPermission().then(openSettings));
   const r=$('radius');
   r.oninput=()=>{ $('radVal').textContent=r.value+' km'; };
   r.onchange=()=>{ settings.radius=+r.value; saveSettings(); reloadHere(); };
@@ -483,19 +829,46 @@ async function route(to){
   }catch(e){ toast('Route konnte nicht berechnet werden'); }
 }
 
-// ===== Sammlung / Quest =====
+// ===== Quests & Sammlung =====
 function openDex(){
-  let h='<h2>📖 Sammlung</h2><div class="sub">Quest: Fang die seltensten Orte Londons!</div>';
-  Object.entries(CATS).filter(([,c])=>c.collect).forEach(([k,c])=>{
-    const got=Object.values(caught).filter(x=>x.k===k).length;
+  const s=xpState();
+  let h=`<h2>📖 Quests</h2>
+    <div><b>Level ${s.lvl} · ${s.title}</b> — ${s.xp} XP gesamt</div>
+    <div class="prog"><div style="width:${Math.min(100,s.rest/s.need*100)}%"></div></div>
+    <div class="sub">Noch ${s.need-s.rest} XP bis Level ${s.lvl+1}. Tipp auf eine Questreihe zum Aufklappen – und auf eine Sehenswürdigkeit, um zu ihr zu springen.</div>
+    <h3>🗺️ Questreihen</h3>`;
+  QUESTS.forEach(q=>{
+    const got=questProgress(q), done=got===q.sights.length;
+    h+=`<details class="quest"><summary><b>${q.icon} ${esc(q.name)}</b> ${done?'🏆':''}
+        <span style="float:right">${got}/${q.sights.length} · ${q.xp} XP</span>
+        <div class="prog"><div style="width:${got/q.sights.length*100}%"></div></div></summary>`;
+    q.sights.forEach(sid=>{
+      const sg=SIGHT_BY_ID[sid]; if(!sg) return;
+      h+=`<div class="qitem" data-sid="${sid}">${caught[sightKey(sid)]?'✅':'❓'} ${sg.icon} ${esc(sg.name)}</div>`;
+    });
+    h+='</details>';
+  });
+  h+='<h3>🎒 Sammlungen</h3>';
+  Object.entries(CATS).filter(([,c])=>c.goal).forEach(([k,c])=>{
+    const got=countCaught(k);
     h+=`<div><b>${c.icon} ${c.dex}</b> <span class="stars">${'★'.repeat(c.rarity)}</span>
-      — ${got} / ${c.goal} ${got>=c.goal?'🏆':''}</div>
+      — ${got} / ${c.goal} ${got>=c.goal?'🏆':''} <span style="float:right">${c.bonus} XP</span></div>
       <div class="prog"><div style="width:${Math.min(100,got/c.goal*100)}%"></div></div>`;
   });
+  h+=`<div><b>🚐 Vans erwischt</b> — ${vanData.caught} <span style="float:right">je ${VAN.xp} XP</span></div><div style="height:14px"></div>`;
   const last=Object.values(caught).filter(x=>CATS[x.k]).sort((a,b)=>b.t-a.t).slice(0,5);
-  if(last.length) h+='<div class="sub">Zuletzt gefangen:</div>'+last.map(x=>`<div>${CATS[x.k].icon} ${esc(x.name)}</div>`).join('');
+  if(last.length) h+='<div class="sub">Zuletzt gefangen:</div>'+last.map(x=>`<div>${CATS[x.k].icon} ${esc(x.name)} <span style="opacity:.6">+${CATS[x.k].xp||0} XP</span></div>`).join('');
   h+=`<div class="row"><button class="btn small alt" id="closeBtn">Schließen</button></div>`;
   openSheet(h); bind('closeBtn',closeSheet);
+  // Sehenswürdigkeit antippen → Karte fliegt hin und öffnet sie
+  document.querySelectorAll('.qitem').forEach(el=>el.onclick=()=>{
+    const sg=SIGHT_BY_ID[el.dataset.sid];
+    if(!active.has('sight')){ active.add('sight'); chips.sight.classList.add('on'); loadSights(); }
+    const p=pois.sight.get(sightKey(sg.id));
+    closeSheet(); setFollow(false);
+    map.flyTo({center:[sg.lon,sg.lat], zoom:17, pitch:50});
+    map.once('moveend',()=>{ if(p) openPoi(p); });
+  });
 }
 </script>
 </body>
